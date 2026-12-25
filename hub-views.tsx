@@ -1,8 +1,54 @@
 import { useState } from "react";
 import s from "./board.module.css";
 import type { Task } from "./contract.ts";
-import { brief, flags, lane, outline, skillInfo, skills, steps, summary, tick } from "./hub.ts";
+import { brief, flags, lane, noteBlocks, outline, references, skillInfo, skills, steps, summary, tick } from "./hub.ts";
 import { nextUp } from "./items.ts";
+
+function Notes({ text }: { text: string }) {
+	return (
+		<div className={s.notes}>
+			{noteBlocks(text).map((b) => {
+				if (b.kind === "steps")
+					return (
+						<ul key={b.line} className={s.steps}>
+							{b.items.map((t) => (
+								<li key={t.line} data-done={t.done}>
+									<svg viewBox="0 0 18 18" role="img" aria-label={t.done ? "Done" : "Open"}>
+										<circle cx="9" cy="9" r="8" />
+										{t.done && <path d="m5.5 9.3 2.4 2.4 4.7-5.2" />}
+									</svg>
+									<span>{t.label}</span>
+								</li>
+							))}
+						</ul>
+					);
+				if (b.kind === "list")
+					return (
+						<ul key={b.line}>
+							{b.lines.map((x, i) => (
+								<li key={`${b.line + i}`}>{x}</li>
+							))}
+						</ul>
+					);
+				if (b.kind === "code") return <pre key={b.line}>{b.lines.join("\n")}</pre>;
+				if (b.kind === "heading") return <h4 key={b.line}>{b.lines[0]}</h4>;
+				return <div key={b.line}>{b.lines.join("\n")}</div>;
+			})}
+		</div>
+	);
+}
+function References({ text }: { text: string }) {
+	return (
+		<div className={s.refs}>
+			<small>References</small>
+			<ul>
+				{references(text).map((x) => (
+					<li key={x}>{x}</li>
+				))}
+			</ul>
+		</div>
+	);
+}
 export function Details({
 	card,
 	set,
@@ -200,7 +246,12 @@ export function Extra({
 						const state = lane(c);
 						const list = steps(c.notes);
 						return (
-							<li key={c.id} data-state={state} data-current={c === now}>
+							<li
+								key={c.id}
+								data-state={state}
+								data-current={c === now}
+								data-blocked={state !== "done" && (c.flag === "Blocked" || c.status === "blocked")}
+							>
 								<span className={s.marker} aria-hidden="true">
 									{state === "done" ? "✓" : i + 1}
 								</span>
@@ -220,8 +271,8 @@ export function Extra({
 									{(c.notes || c.refs) && (
 										<details>
 											<summary>Details</summary>
-											{c.notes && <pre>{c.notes}</pre>}
-											{c.refs && <pre>{c.refs}</pre>}
+											{c.notes && <Notes text={c.notes} />}
+											{c.refs && <References text={c.refs} />}
 										</details>
 									)}
 								</div>
@@ -255,7 +306,7 @@ export function Extra({
 							{e.text && (
 								<details>
 									<summary>Details</summary>
-									<pre>{e.text}</pre>
+									<Notes text={e.text} />
 								</details>
 							)}
 						</div>
@@ -333,7 +384,8 @@ export function Extra({
 						<summary>
 							#{c.id} {c.title}
 						</summary>
-						<pre>{[c.decision, c.refs].filter(Boolean).join("\n")}</pre>
+						{c.decision && <Notes text={c.decision} />}
+						{c.refs && <References text={c.refs} />}
 					</details>
 				))}
 			<Reader onArchitecture={link} />

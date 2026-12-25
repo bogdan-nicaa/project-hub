@@ -246,7 +246,7 @@ it("creates a card then loses write access", async () => {
 	assert.deepEqual(page.errors, []);
 });
 it("simulates without launching, hides admin evaluation from participants", async () => {
-	await page.user.click(await page.screen.findByText("More ▾"));
+	await page.user.click(await page.screen.findByLabelText("More"));
 	await page.user.click(await page.screen.findByText("Dispatcher"));
 	await page.screen.findByLabelText("Quota · Claude Pro");
 	await page.screen.findByLabelText("Quota · ChatGPT Plus");
@@ -295,7 +295,7 @@ it("selects by name and type, distinguishes duplicates, omits hidden identities 
 });
 it("legacy labels never auto-match; cancelling discards reassignment and missing members are unavailable", async () => {
 	page.behavior.setTicks(board, ["read", "write", "orchestrate"]);
-	await page.screen.findByText("@ Unavailable");
+	await page.screen.findByText("Unavailable");
 	await page.user.click(page.screen.getByText("Legacy sample"));
 	const list = (await page.screen.findByLabelText("Assign to")) as HTMLSelectElement;
 	assert.equal(list.value, "legacy");
@@ -357,12 +357,12 @@ it("reopens the saved selection after renaming the session", async () => {
 	await page.user.click(page.screen.getByText("Legacy sample"));
 	await page.user.selectOptions(await page.screen.findByLabelText("Assign to"), "agent:s1");
 	await page.user.click(page.screen.getByText("Save"));
-	await page.screen.findByText("@ Test Agent");
+	await page.screen.findByText("Test Agent");
 	page.behavior.setPeople(
 		board,
 		roster.map((r) => (r === roster[2] ? { ...r, name: "New name" } : r)),
 	);
-	await page.screen.findByText("@ New name");
+	await page.screen.findByText("New name");
 	await page.user.click(page.screen.getByText("Legacy sample"));
 	await page.user.click(page.screen.getByText("Reload card"));
 	const list = page.screen.getByLabelText("Assign to") as HTMLSelectElement;
@@ -432,7 +432,7 @@ it("shows a lean board with optional views and editable checklist", async () => 
 	await waitFor(() => assert.equal(submitted?.op, "phase"));
 	assert.equal(submitted?.notes, "- [x] Check");
 	assert.equal(calls, 0);
-	await page.user.click(await page.screen.findByText("More ▾"));
+	await page.user.click(await page.screen.findByLabelText("More"));
 	await page.user.click(page.screen.getByText("Context"));
 	await page.screen.findByText("Copy handoff");
 	assert.deepEqual(page.errors, []);
@@ -477,7 +477,7 @@ it("records a validation on request and keeps the selected architecture file loc
 	await page.user.type(page.screen.getByLabelText("New validation result (optional)"), "3 tests passed");
 	await page.user.click(page.screen.getByText("Save"));
 	await waitFor(() => assert.equal(submitted?.validation, "3 tests passed"));
-	await page.user.click(await page.screen.findByText("More ▾"));
+	await page.user.click(await page.screen.findByLabelText("More"));
 	await page.user.click(page.screen.getByText("Context"));
 	const input = page.screen.getByLabelText("Explore local Markdown") as HTMLInputElement;
 	const win = input.ownerDocument.defaultView!;
@@ -493,7 +493,7 @@ it("records a validation on request and keeps the selected architecture file loc
 });
 it("previews setup locally and resets confirmation on a new report", async () => {
 	await admin();
-	await page.user.click(page.screen.getByText("More ▾"));
+	await page.user.click(page.screen.getByLabelText(/^More/));
 	await page.user.click(page.screen.getByText("Project setup"));
 	await page.screen.findByText(/Not stored in a project/);
 	const input = page.screen.getByLabelText("Discovery JSON (optional)");
@@ -512,7 +512,7 @@ it("previews setup locally and resets confirmation on a new report", async () =>
 for (const name of [reuse, multiple])
 	it(name, async () => {
 		await admin();
-		await page.user.click(page.screen.getByText("More ▾"));
+		await page.user.click(page.screen.getByLabelText(/^More/));
 		await page.user.click(page.screen.getByText("Project setup"));
 		await page.screen.findByText(name === reuse ? /One visible project board/ : /2 visible project boards/);
 		assert.equal(calls, 0);
@@ -639,12 +639,27 @@ it(ownerTest, async () => {
 	const link = await page.screen.findByRole("link", { name: "Open chat: PROJ-23 · Checkout" });
 	assert.match(link.getAttribute("href") ?? "", /\/w\/new-session/);
 	assert.equal(link.closest("button"), null);
-	assert.equal(page.screen.getByText("@ Unavailable").closest("a"), null);
+	assert.equal(page.screen.getByText("Unavailable").closest("a"), null);
 	link.addEventListener("click", (e: Event) => e.preventDefault());
 	await page.user.click(link);
 	assert.equal(page.screen.queryByLabelText("Title"), null);
 	await page.user.click(page.screen.getByText("Legacy sample"));
 	await page.screen.findByDisplayValue("Legacy sample");
+	assert.deepEqual(page.errors, []);
+});
+it("switches lanes beside a chat and closes the More menu from outside", async () => {
+	const tab = await page.screen.findByRole("button", { name: /^Show Planned/ });
+	assert.equal(tab.getAttribute("aria-pressed"), "true");
+	assert.match(tab.getAttribute("aria-label") ?? "", /contains the focus card/);
+	await page.user.click(page.screen.getByRole("button", { name: /^Show Done/ }));
+	assert.equal(page.screen.getByRole("region", { name: "Done" }).getAttribute("data-on"), "true");
+	assert.equal(page.screen.getByRole("region", { name: "Planned" }).getAttribute("data-on"), "false");
+	const more = page.screen.getByLabelText("More");
+	const menu = more.closest("details") as HTMLDetailsElement;
+	await page.user.click(more);
+	assert.equal(menu.open, true);
+	await page.user.click(page.screen.getByText("Project Hub"));
+	assert.equal(menu.open, false);
 	assert.deepEqual(page.errors, []);
 });
 it(ticketTest, async () => {

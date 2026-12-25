@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Task } from "../contract.ts";
-import { brief, lane, outline, steps, tick } from "../hub.ts";
+import { brief, lane, noteBlocks, outline, references, steps, tick } from "../hub.ts";
 
 it("derives checklists without duplicating text or toggling code examples", () => {
 	const text = "- [ ] a\n```\n- [ ] example\n```\n  * [X] b";
@@ -165,4 +165,28 @@ it("summarizes a plan row: phase in progress before planned, newest note or chec
 	assert.deepEqual(latestUpdate(cards), { id: 1, note: true, text: "newer note", at: 3, rev: 1 });
 	assert.equal(latestUpdate([{ ...base, id: 3, title: "C", status: "todo", checkpoint: "legacy" }])?.text, "legacy");
 	assert.equal(latestUpdate([]), undefined);
+});
+
+it("reads notes as steps, text and code without losing lines", () => {
+	const text = "Intro\n\n- [x] One\n- [ ] Two\n- plain\n# Title\n```\n- [ ] not a step\n```\nEnd";
+	const blocks = noteBlocks(text);
+	assert.deepEqual(
+		blocks.map((b) => b.kind),
+		["text", "steps", "list", "heading", "code", "text"],
+	);
+	const list = blocks[1];
+	assert.ok(list.kind === "steps");
+	assert.deepEqual(
+		list.items.map((t) => [t.label, t.done]),
+		[
+			["One", true],
+			["Two", false],
+		],
+	);
+	assert.deepEqual(references("README.md, ARCHITECTURE.md\nhub.ts\nhub.ts\nSee the plan, part 2"), [
+		"README.md",
+		"ARCHITECTURE.md",
+		"hub.ts",
+		"See the plan, part 2",
+	]);
 });

@@ -9,7 +9,7 @@ import {
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AssigneePicker } from "./assignee-picker.tsx";
 import { candidates, chatCandidates } from "./assignees.ts";
 import s from "./board.module.css";
@@ -27,7 +27,7 @@ import { Initialize } from "./project-setup.tsx";
 import { setupCard, setupTool } from "./setup-card.tsx";
 import { Setup } from "./setup-view.tsx";
 import { stageAccess } from "./stage-access.ts";
-import { Chat, Overview } from "./work-items.tsx";
+import { Chat, Overview, Who } from "./work-items.tsx";
 export default defineFacet((_host, self) => {
 	toolCard(self, setupTool, setupCard);
 	toolCard(self, instructionsTool, instructionsCard);
@@ -64,34 +64,92 @@ function preferredTheme() {
 	}
 	return "system";
 }
-function CardContent({ card: c, classic }: { card: Task; classic: boolean }) {
-	const list = steps(c.notes),
-		done = list.filter((t) => t.done).length;
+const extras = ["Activity", "Context", "Skills", "Project setup", "Classic", "Dispatcher"];
+function More({ view, evaluations, show }: { view: string; evaluations: number; show: (view: string) => void }) {
+	const menu = useRef<HTMLDetailsElement>(null);
+	useEffect(() => {
+		const close = (e: Event) => {
+			const el = menu.current;
+			if (!el?.open) return;
+			if (e instanceof KeyboardEvent) {
+				if (e.key !== "Escape") return;
+				el.querySelector("summary")?.focus();
+			} else if (el.contains(e.target as Node)) return;
+			el.open = false;
+		};
+		document.addEventListener("pointerdown", close);
+		document.addEventListener("keydown", close);
+		return () => {
+			document.removeEventListener("pointerdown", close);
+			document.removeEventListener("keydown", close);
+		};
+	}, []);
+	const active = extras.includes(view);
+	return (
+		<details className={s.more} ref={menu}>
+			<summary aria-label={active ? `More · ${view}` : "More"} data-active={active}>
+				{active && <span>{view}</span>}
+				<svg width="16" height="4" fill="currentColor" aria-hidden="true">
+					<circle cx="2" cy="2" r="1.7" />
+					<circle cx="8" cy="2" r="1.7" />
+					<circle cx="14" cy="2" r="1.7" />
+				</svg>
+			</summary>
+			<div className={s.menu}>
+				{extras.map((t) => (
+					<button
+						type="button"
+						key={t}
+						title={t === "Dispatcher" ? `${evaluations} evaluations` : undefined}
+						onClick={() => {
+							if (menu.current) menu.current.open = false;
+							show(t);
+						}}
+					>
+						{t}
+					</button>
+				))}
+			</div>
+		</details>
+	);
+}
+// Planned and done lines are whole; only started or blocked work shows a fraction.
+function progressOf(c: Task) {
+	const list = steps(c.notes);
+	const done = list.filter((t) => t.done).length;
+	const state = lane(c);
+	const blocked = state !== "done" && (c.flag === "Blocked" || c.status === "blocked");
+	const part = list.length ? done / list.length : 0;
+	return { list, done, state, blocked, line: state === "doing" || blocked ? part : 1 };
+}
+function CardContent({ card: c, classic, focus }: { card: Task; classic: boolean; focus: boolean }) {
+	const { list, done, state } = progressOf(c);
 	const preview = c.checkpoint || (list.length ? list.find((t) => !t.done)?.label : c.notes);
 	const marker = c.flag || (!classic && c.status === "blocked" ? "Blocked" : badge(c));
 	return (
 		<>
 			<span className={s.cardTop}>
 				<small>
-					#{c.id}
+					{focus && <span className={s.eyebrow}>{state === "doing" ? "Current focus" : "Up next"} · </span>}#{c.id}
 					{c.stage ? ` · ${phase(c.stage)}` : ""}
+					{marker && (
+						<>
+							{" · "}
+							<span className={s.badge} data-kind={marker}>
+								{marker}
+							</span>
+						</>
+					)}
 				</small>
-				{marker && (
-					<small className={s.badge} data-kind={marker} data-ready={c.status === "ready"}>
-						{marker}
+				{list.length > 0 && (
+					<small>
+						{state === "done" && done === list.length ? "✓ " : state === "doing" || done > 0 ? `${done}/` : ""}
+						{list.length} {list.length === 1 ? "step" : "steps"}
 					</small>
 				)}
 			</span>
 			<b>{c.title}</b>
 			{preview && <span className={s.preview}>{preview.slice(0, 160)}</span>}
-			{list.length > 0 && (
-				<span className={s.meter}>
-					<progress aria-label="Steps completed" value={done} max={list.length} />
-					<small>
-						{done}/{list.length} steps
-					</small>
-				</span>
-			)}
 		</>
 	);
 }
@@ -105,7 +163,6 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 	const cards = view === "Classic" ? all : (groups.get(key) ?? []);
 	const [theme, setTheme] = useState(preferredTheme);
 	const done = cards.filter((c) => c.status === "done").length;
-	const pct = cards.length ? Math.round((done * 100) / cards.length) : 0;
 	const roster = usePeople(workspace, { thing });
 	const people = candidates(roster.kind === "ready" ? roster.rows : []);
 	// Names of project sessions the reader can already see, also without a role on this board.
@@ -120,6 +177,21 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 			? (named.find((p) => p.key === c.assignee)?.label ??
 				(roster.kind === "loading" || place.kind === "loading" ? "Loading…" : "Unavailable"))
 			: ownerLabel(c);
+	const owner = (c: Task) => {
+		const found = named.find((p) => p.key === c.assignee);
+		const label = display(c);
+		if (!found) return label ? <span className={s.who}>{label}</span> : <span className={s.who}>Unassigned</span>;
+		// The short name is enough unless two people or sessions share it.
+		const name = named.some((p) => p.name === found.name && p.key !== found.key) ? found.label : found.name;
+		return chats.some((p) => p.key === found.key) ? (
+			<Chat session={found.key.slice(6) as SessionId} name={name} />
+		) : (
+			<Who name={name} title={found.label} session={found.kind === "agent"} />
+		);
+	};
+	const focus = nextUp(cards);
+	const [lanePick, pickLane] = useState<string>();
+	const activeLane = lanePick ?? (focus ? lane(focus) : "todo");
 	const write = held.can.write;
 	const direct = held.can.orchestrate;
 	const a = useAction(held);
@@ -127,6 +199,7 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 		select(value);
 		search("");
 		grab(undefined);
+		pickLane(undefined);
 	};
 	const classic = view === "Classic";
 	const panel = view === "Dispatcher";
@@ -168,19 +241,12 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 		<div className={s.root} data-theme={theme}>
 			<div className={s.wrap}>
 				<header className={s.heading}>
-					<strong>
-						<svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true">
-							<rect width="30" height="30" rx="9" fill="currentColor" />
-							<path
-								d="M8 9v12m7-12v7m7-7v10"
-								fill="none"
-								stroke="var(--on)"
-								strokeWidth="3"
-								strokeLinecap="round"
-							/>
-						</svg>
-						Project Hub
-					</strong>
+					<strong>Project Hub</strong>
+					{!draft && !panel && view !== "Overview" && (
+						<small className={s.count}>
+							{done} of {cards.length} completed
+						</small>
+					)}
 					<label className={s.theme}>
 						<svg
 							width="15"
@@ -215,64 +281,53 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 					</label>
 				</header>
 				{!draft && !panel && !classic && view !== "Overview" && groups.size > 1 && (
-					<div className={s.controls}>
-						<label>
-							Work item{" "}
-							<select aria-label="Work item" value={key} onChange={(e) => choose(e.target.value)}>
-								{Array.from(groups, ([id, rows]) => (
-									<option key={id} value={id}>
-										{id ? `${id} · ${rows[0].itemTitle}` : "Main roadmap"}
-									</option>
-								))}
-							</select>
-						</label>
-					</div>
-				)}
-				{!draft && !panel && view !== "Overview" && (
-					<div className={s.meter}>
-						<small>
-							{done} / {cards.length} completed
-						</small>
-						<progress aria-label="Plan progress" value={done} max={cards.length || 1} />
-						<b>{pct}%</b>
-					</div>
+					<label className={s.workItem}>
+						Work item{" "}
+						<select aria-label="Work item" value={key} onChange={(e) => choose(e.target.value)}>
+							{Array.from(groups, ([id, rows]) => (
+								<option key={id} value={id}>
+									{id ? `${id} · ${rows[0].itemTitle}` : "Main roadmap"}
+								</option>
+							))}
+						</select>
+					</label>
 				)}
 				<header className={s.nav}>
 					{!draft && (
 						<div className={s.tools}>
-							{["Overview", "Board", "Plan"].map((t) => (
-								<button type="button" key={t} aria-pressed={view === t} onClick={() => show(t)}>
-									{t}
-								</button>
-							))}
-							<details>
-								<summary>{["Overview", "Board", "Plan"].includes(view) ? "More ▾" : `${view} ▾`}</summary>
-								<div className={s.menu}>
-									{["Activity", "Context", "Skills", "Project setup", "Classic", "Dispatcher"].map((t) => (
-										<button
-											type="button"
-											key={t}
-											title={t === "Dispatcher" ? `${held.data.history.length} evaluations` : undefined}
-											onClick={(e) => {
-												e.currentTarget.closest("details")?.removeAttribute("open");
-												show(t);
-											}}
-										>
-											{t}
-										</button>
-									))}
-								</div>
-							</details>
+							<div className={s.seg}>
+								{["Overview", "Board", "Plan"].map((t) => (
+									<button type="button" key={t} aria-pressed={view === t} onClick={() => show(t)}>
+										{t}
+									</button>
+								))}
+							</div>
+							<More view={view} evaluations={held.data.history.length} show={show} />
 						</div>
 					)}
 
 					{!draft && (classic || view === "Board") && (
-						<input
-							type="search"
-							placeholder="Search cards or assignees…"
-							value={q}
-							onChange={(e) => search(e.target.value)}
-						/>
+						<label className={s.search}>
+							<svg
+								width="14"
+								height="14"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="1.7"
+								strokeLinecap="round"
+								aria-hidden="true"
+							>
+								<circle cx="6" cy="6" r="4.5" />
+								<path d="m9.5 9.5 3.5 3.5" />
+							</svg>
+							<input
+								type="search"
+								aria-label="Search cards or assignees"
+								placeholder="Search cards or assignees…"
+								value={q}
+								onChange={(e) => search(e.target.value)}
+							/>
+						</label>
 					)}
 					{classic && !draft && (
 						<label className={s.language}>
@@ -574,6 +629,22 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 				) : (
 					<>
 						<ErrorLine text={a.error} />
+						{!classic && (
+							<div className={`${s.seg} ${s.lanes}`}>
+								{lanesLite.map(({ key: l, title }) => (
+									<button
+										type="button"
+										key={l}
+										aria-pressed={l === activeLane}
+										aria-label={`Show ${title}${focus && lane(focus) === l ? " · contains the focus card" : ""}`}
+										onClick={() => pickLane(l)}
+									>
+										{title} {visible.filter((c) => lane(c) === l).length}
+										{focus && lane(focus) === l && <span className={s.dot} />}
+									</button>
+								))}
+							</div>
+						)}
 						<div className={classic ? s.grid : `${s.grid} ${s.lite}`}>
 							{(classic ? columns : lanesLite).map(({ key: l, title, color }) => {
 								const items = visible.filter((c) => (classic ? column(c) : lane(c)) === l);
@@ -582,7 +653,8 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 										aria-label={title}
 										key={l}
 										data-lane={l}
-										style={classic ? { borderTopColor: color } : undefined}
+										data-on={classic || l === activeLane}
+										style={classic ? ({ "--hub-s": color } as CSSProperties) : undefined}
 										onDragOver={(e) => {
 											if (drag) e.preventDefault();
 										}}
@@ -606,11 +678,14 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 											{title} <small>{items.length}</small>
 										</h3>
 										{items.map((c) => {
-											const chat = chats.find((p) => p.key === c.assignee);
+											const { blocked, line } = progressOf(c);
+											const current = !classic && c.id === focus?.id;
 											return (
 												<div
 													className={s.card}
-													data-current={!classic && c.id === nextUp(cards)?.id}
+													data-current={current}
+													data-blocked={blocked}
+													style={{ "--hub-p": line } as CSSProperties}
 													key={c.id}
 												>
 													<button
@@ -625,25 +700,14 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 														}}
 														onDragEnd={() => grab(undefined)}
 													>
-														{!classic && c.id === nextUp(cards)?.id && (
-															<small className={s.eyebrow}>
-																{l === "doing" ? "Current focus" : "Up next"}
-															</small>
-														)}
-														<CardContent card={c} classic={classic} />
+														<CardContent card={c} classic={classic} focus={current} />
 													</button>
-													<small className={s.owner}>
-														{chat ? (
-															<Chat session={chat.key.slice(6) as SessionId} name={chat.name} />
-														) : c.assignee || c.owner ? (
-															`@ ${display(c)}`
-														) : (
-															"Unassigned"
-														)}
-													</small>
+													<span className={s.rule} aria-hidden="true" />
+													{owner(c)}
 												</div>
 											);
 										})}
+										{!items.length && <p className={s.empty}>No cards</p>}
 										{write && l === "todo" && (
 											<button className={s.add} type="button" onClick={() => add(l)}>
 												＋ Add

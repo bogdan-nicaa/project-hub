@@ -152,3 +152,66 @@ export function outline(text: string) {
 		read: () => lines.slice(h.i, heads.slice(n + 1).find((x) => x.level <= h.level)?.i).join("\n"),
 	}));
 }
+
+export type NoteBlock =
+	| { kind: "steps"; line: number; items: { line: number; done: boolean; label: string }[] }
+	| { kind: "list" | "text" | "heading" | "code"; line: number; lines: string[] };
+// Enough Markdown to read notes comfortably; anything unknown stays as the text people wrote.
+export function noteBlocks(text: string) {
+	const blocks: NoteBlock[] = [];
+	const found = new Map(steps(text).map((t) => [t.line, t]));
+	let fence = "";
+	let open: NoteBlock | undefined;
+	const push = (kind: "list" | "text" | "heading" | "code", line: number, value: string) => {
+		if (open?.kind === kind && kind !== "heading") open.lines.push(value);
+		else {
+			open = { kind, line, lines: [value] };
+			blocks.push(open);
+		}
+	};
+	text.split("\n").forEach((raw, line) => {
+		const mark = raw.trimStart().match(/^(`{3,}|~{3,})/);
+		if (mark && (!fence || mark[1].startsWith(fence))) {
+			fence = fence ? "" : mark[1];
+			open = undefined;
+			return;
+		}
+		if (fence) {
+			push("code", line, raw);
+			return;
+		}
+		const step = found.get(line);
+		if (step) {
+			if (open?.kind === "steps") open.items.push(step);
+			else {
+				open = { kind: "steps", line, items: [step] };
+				blocks.push(open);
+			}
+			return;
+		}
+		if (!raw.trim()) {
+			open = undefined;
+			return;
+		}
+		const heading = raw.match(/^#{1,6}\s+(.+)/);
+		if (heading) {
+			push("heading", line, heading[1]);
+			return;
+		}
+		const bullet = raw.match(/^\s*[-*+]\s+(.+)/);
+		if (bullet) {
+			push("list", line, bullet[1]);
+			return;
+		}
+		push("text", line, raw);
+	});
+	return blocks;
+}
+// One reference per line; a comma separates only when every part looks like a path.
+export function references(text: string) {
+	const rows = text.split("\n").flatMap((row) => {
+		const parts = row.split(",").map((x) => x.trim());
+		return parts.every((x) => x && !/\s/.test(x)) ? parts : [row.trim()];
+	});
+	return [...new Set(rows.filter(Boolean))];
+}

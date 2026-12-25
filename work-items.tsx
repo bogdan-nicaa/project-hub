@@ -51,22 +51,50 @@ function Branch({ session, expected }: { session: SessionId; expected: string })
 		</>
 	);
 }
+const arrow = (
+	<svg
+		width="11"
+		height="11"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth="1.8"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		aria-hidden="true"
+	>
+		<path d="M2 9 9 2M3.5 2H9v5.5" />
+	</svg>
+);
+// A name without a link: a person, or a session this reader cannot open.
+export function Who({ name, title, session }: { name: string; title?: string; session?: boolean }) {
+	return (
+		<span className={s.who} title={title ?? name}>
+			<span className={s.avatar} data-session={!!session} aria-hidden="true">
+				{Array.from(name.trim())[0]?.toUpperCase()}
+			</span>
+			<span className={s.whoName}>{name}</span>
+		</span>
+	);
+}
 export function Chat({ session, expected, name }: { session: SessionId; expected?: string; name?: string }) {
 	const place = useWorkspace(session, ["info"]);
 	const links = useLinks();
 	if (place.kind !== "ready" || !place.held.data.info.present || place.held.data.info.kind !== "pi.sessions.session")
-		return name === undefined ? <small>Chat unavailable</small> : <>@ {name}</>;
+		return name === undefined ? <small>Chat unavailable</small> : <Who name={name} session />;
 	const href = links.href({ kind: "workspace", workspace: session });
 	if (name !== undefined)
 		return (
-			<a className={s.ownerChat} href={href} title={name} aria-label={`Open chat: ${name}`}>
-				↗ {name}
+			<a className={`${s.who} ${s.ownerChat}`} href={href} title={name} aria-label={`Open chat: ${name}`}>
+				<span className={s.avatar} data-session="true">
+					{arrow}
+				</span>
+				<span className={s.whoName}>{name}</span>
 			</a>
 		);
 	return (
 		<>
 			<a className={s.openChat} href={href}>
-				Open chat ↗
+				{arrow} Open chat
 			</a>
 			{expected !== undefined && <Branch key={expected} session={session} expected={expected} />}
 		</>
@@ -355,7 +383,11 @@ export function Overview({
 			<h3>Work items</h3>
 			{!rows.length && <p>No phases yet. Add a work item or start with the main roadmap.</p>}
 			{rows.map((r) => (
-				<article className={s.itemRow} key={r.key}>
+				<article
+					className={s.itemRow}
+					data-lane={r.done === r.total ? "done" : r.doing ? "doing" : "todo"}
+					key={r.key}
+				>
 					<div className={s.itemInfo}>
 						<small>
 							{r.key && `${r.key} · `}
