@@ -1,6 +1,6 @@
-# Kanban
+# Project Hub
 
-Project Hub for Pi Roam: a project board that you and your agents share. It keeps the plan, the progress and the decisions in one place, so a new session can pick up where the last one stopped.
+A project board for Pi Roam that you and your agents share. It keeps the plan, the progress and the decisions in one place, so a new session can pick up where the last one stopped.
 
 ![The board: planned, in progress and done phases, with the current focus outlined](docs/board.png)
 
@@ -28,7 +28,7 @@ Or from a terminal on that machine, if you have the `pi-roam` command:
 pi-roam plugin install https://github.com/bogdan-nicaa/roam-kanban.git
 ```
 
-The plugin is listed as **Kanban**. Like any Pi Roam plugin, its server code can access all the data of the Pi it runs in, so install it only if you trust the source.
+The plugin is listed as **Project Hub**. Like any Pi Roam plugin, its server code can access all the data of the Pi it runs in, so install it only if you trust the source.
 
 If the install can't reach the repository, run `git ls-remote https://github.com/bogdan-nicaa/roam-kanban.git` on that machine. An error there means Git isn't signed in to an invited account.
 
@@ -38,7 +38,7 @@ If the install can't reach the repository, run `git ls-remote https://github.com
 2. Confirm when it asks. It reuses a board it can see in the project instead of making a second one.
 3. Ask it to add your plan, for example: *"Add these three phases to Project Hub."*
 
-Later, in a new session of the same project, ask *"What's next in Project Hub?"* To see the board beside the chat, ask *"Open Project Hub beside the chat."*
+Later, in a new session of the same project, ask *"What's next in Project Hub?"* or simply *"What's left on the project list?"* To see the board beside the chat, ask *"Open Project Hub beside the chat."*
 
 ## Reading the board
 

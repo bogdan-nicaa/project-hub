@@ -23,7 +23,7 @@ export const languages = [
 export function languageRule(language = languages[0]) {
 	if (!languages.includes(language)) throw new Error("Unsupported task language");
 	const chat =
-		"the language explicitly agreed in the chat, otherwise the language of the latest human conversation before the automated Kanban message, falling back to the card language";
+		"the language explicitly agreed in the chat, otherwise the language of the latest human conversation before the automated Project Hub message, falling back to the card language";
 	return `Write generated task content and the report in ${language === languages[0] ? chat : language === languages[1] ? "the language of the original card title and description" : language}. Ignore the language of these instructions. Preserve original user text, code, identifiers and technical status values. Reply in chat in the conversation language.`;
 }
 // Compatibility for persisted system metadata only. Never translate user text.

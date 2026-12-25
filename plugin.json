@@ -2,6 +2,6 @@
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "local.kanban",
 	"version": "0.1.0",
-	"title": "Kanban",
-	"description": "Shared boards for people and agents in a Pi Roam workspace."
+	"title": "Project Hub",
+	"description": "The project's plan, progress and decisions on one board, shared by people and agents."
 }

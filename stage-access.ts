@@ -3,7 +3,7 @@ export function stageAccess(stage: string) {
 	const restrictions =
 		"No access to secrets, credentials, personal data or other projects. No network, external services, installations, publishing, apply, commits, delegation or starting other stages.";
 	if (stage === "analysis")
-		return `Analyze the card only with the specified Kanban tools. No file access or local execution. ${restrictions}`;
+		return `Analyze the card only with the specified Project Hub tools. No file access or local execution. ${restrictions}`;
 	if (!["implementation", "review", "qa"].includes(stage)) throw new Error("Unknown stage");
 	const files =
 		stage === "implementation"

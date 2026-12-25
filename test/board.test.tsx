@@ -618,9 +618,9 @@ it(reinitTest, async () => {
 	page.screen.getByText("Reuse the existing board");
 	assert.equal(page.screen.queryByLabelText(/Create Project Hub here/), null);
 	assert.equal(state?.kind, "missing");
-	await page.user.click(page.screen.getByLabelText(/separate standard Kanban/));
+	await page.user.click(page.screen.getByLabelText(/separate standard board/));
 	await waitFor(() => assert.equal(state?.kind, "ready"));
-	assert.equal(state?.name, "Kanban");
+	assert.equal(state?.name, "Board");
 	assert.deepEqual(page.errors, []);
 });
 it(resumeTest, async () => {

@@ -159,10 +159,10 @@ export function Initialize({ workspace, onState, blocked }: MakeProps<Record<str
 		() =>
 			decision
 				? { kind: "missing", line: decision }
-				: { kind: "ready", input: {}, name: standard ? "Kanban" : "Project Hub" },
+				: { kind: "ready", input: {}, name: standard ? "Board" : "Project Hub" },
 		[decision, standard],
 	);
-	if (!project) return <p>Standard Kanban board. To initialize a Project Hub, start in a project.</p>;
+	if (!project) return <p>Standard board. To initialize a Project Hub, start in a project.</p>;
 	return (
 		<fieldset disabled={blocked}>
 			<legend>Initialize Project Hub · {info.name}</legend>
@@ -195,7 +195,7 @@ export function Initialize({ workspace, onState, blocked }: MakeProps<Record<str
 			<p>
 				<label>
 					<input type="radio" checked={choice === "standard"} onChange={() => choose(`standard:${workspace}`)} />
-					Create a separate standard Kanban board instead
+					Create a separate standard board instead
 				</label>
 			</p>
 		</fieldset>
