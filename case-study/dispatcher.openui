@@ -1,0 +1,7 @@
+root = Stack([intro, task, filters, summary, table, note])
+intro = Header("Dispatcher", "Costul unei sarcini")
+task = Scenarios([Scenario("Analiză brainstorming", 10000, 2000), Scenario("Prototip OpenUI", 18000, 4500), Scenario("Implementare și teste", 40000, 8000), Scenario("Verificare QA", 22000, 2500)])
+filters = Controls("Buget / sarcină · USD", 0.05)
+summary = Estimate("Cel mai mic cost estimat")
+table = Ranking("Comparație furnizor / model")
+note = Note("Simulare locală · SPEC-001 / R5. Volumele sunt ipoteze, nu consum istoric. Tarife de catalog, fără cache, taxe de instrumente sau abonamente. Nu am măsurat calitatea. Intrările fără preț verificabil sau marcate pentru antrenare sunt excluse. Niciun apel către modele.")
