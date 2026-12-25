@@ -481,14 +481,23 @@
 /* Board */
 .grid {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(188px, 1fr));
-	gap: 18px;
-	width: max(100%, 1178px);
+	grid-template-columns: repeat(6, minmax(170px, 1fr));
+	gap: 25px;
+	width: max(100%, 1145px);
 	align-items: stretch;
 }
 .grid section {
+	position: relative;
 	min-width: 0;
-	min-height: 185px;
+	min-height: 280px;
+}
+/* A hairline in the middle of the gap keeps empty columns readable. */
+.grid section + section::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 -13px;
+	width: 1px;
+	background: var(--hub-edge);
 }
 .lite {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1037,6 +1046,9 @@
 	}
 	.lite section {
 		min-height: 0;
+	}
+	.lite section + section::before {
+		content: none;
 	}
 	.lite section:not([data-on="true"]),
 	.lite h3 {

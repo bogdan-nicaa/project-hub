@@ -243,7 +243,7 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 			<div className={s.wrap}>
 				<header className={s.heading}>
 					<strong>Project Hub</strong>
-					{!draft && !panel && view !== "Overview" && (
+					{!draft && !panel && view !== "Overview" && cards.length > 0 && (
 						<small className={s.count}>
 							{done} of {cards.length} completed
 						</small>
@@ -710,7 +710,9 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 												</div>
 											);
 										})}
-										{!items.length && <p className={s.empty}>No cards</p>}
+										{!items.length && !(write && l === "todo" && !q.trim()) && (
+											<p className={s.empty}>No cards</p>
+										)}
 										{write && l === "todo" && (
 											<button className={s.add} type="button" onClick={() => add(l)}>
 												＋ Add
