@@ -234,7 +234,7 @@ beforeEach(async (t) => {
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "local.kanban", facet: boardWeb }],
+			facets: [{ name: "bogdannicaa.projecthub", facet: boardWeb }],
 			address: `/w/${pi}/t/${board}?view=${BoardView}`,
 		},
 		context,
@@ -471,7 +471,7 @@ it("switches appearance locally without writing the board or losing a draft", as
 	for (const mode of ["dark", "light", "system"]) {
 		await page.user.selectOptions(theme, mode);
 		assert.equal(root?.getAttribute("data-theme"), mode);
-		assert.equal(theme.ownerDocument.defaultView?.localStorage.getItem("local.kanban.appearance"), mode);
+		assert.equal(theme.ownerDocument.defaultView?.localStorage.getItem("bogdannicaa.projecthub.appearance"), mode);
 		assert.ok(page.screen.getByDisplayValue("Draft"));
 	}
 	assert.equal(submitted, undefined);
@@ -580,7 +580,7 @@ async function projectPage(hasBoard: boolean) {
 				},
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "local.kanban", facet: boardWeb }],
+			facets: [{ name: "bogdannicaa.projecthub", facet: boardWeb }],
 		},
 		context,
 	);

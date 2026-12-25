@@ -7,14 +7,14 @@ import { canLinkSelf, chatCandidates, visibleKeys } from "../assignees.ts";
 import { fromBackup, toBackup } from "../backup.ts";
 import { Board } from "../contract.ts";
 import { brief } from "../hub.ts";
-import { kanbanPlugin } from "../plugin.ts";
+import { projectHub } from "../plugin.ts";
 import boardServer from "../server.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 let k: KindServer<typeof Board>;
 beforeEach(async () => {
-	k = await kindServer({ name: kanbanPlugin.name, root: ROOT, server: boardServer }, Board, context);
+	k = await kindServer({ name: projectHub.name, root: ROOT, server: boardServer }, Board, context);
 });
 afterEach(() => k.close());
 

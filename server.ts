@@ -12,11 +12,11 @@ import { languages } from "./language.ts";
 import { messages } from "./messages.ts";
 import { deliveryFailed, reserve } from "./pilot.ts";
 import { advance } from "./pipeline.ts";
-import { kanbanPlugin } from "./plugin.ts";
+import { projectHub } from "./plugin.ts";
 
-const Preference = kanbanPlugin.thingValue(Board, "language", { version: 1, schema: Language, empty: languages[0] });
-const Log = kanbanPlugin.thingValue(Board, "history", { version: 1, schema: History, empty: [] });
-const Data = kanbanPlugin.thingValue(Board, "cards", {
+const Preference = projectHub.thingValue(Board, "language", { version: 1, schema: Language, empty: languages[0] });
+const Log = projectHub.thingValue(Board, "history", { version: 1, schema: History, empty: [] });
+const Data = projectHub.thingValue(Board, "cards", {
 	version: 5,
 	schema: Cards,
 	empty: [],
@@ -25,7 +25,7 @@ const Data = kanbanPlugin.thingValue(Board, "cards", {
 function fail(
 	reason: "ineligible" | "claimed" | "duplicate" | "invalid" | "conflict" | "denied" | "transition" | "occupied",
 ): never {
-	throw invalid("args", `kanban: ${reason}`, { message: messages.message(reason) });
+	throw invalid("args", `project hub: ${reason}`, { message: messages.message(reason) });
 }
 // Lightweight phases never enter the legacy claim/approval pipeline.
 function updatePhase(c: Task, e: Edit, actor: string, direct: boolean, created = false) {

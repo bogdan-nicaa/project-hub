@@ -1,4 +1,4 @@
-# Project Hub · local.kanban
+# Project Hub · bogdannicaa.projecthub
 
 One Pi Roam board per plan, one card per phase. Status tracks work; it does not authorize or launch it. Product scope: `case-study/SPEC-002.md`.
 

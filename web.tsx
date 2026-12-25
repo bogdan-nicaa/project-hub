@@ -55,7 +55,7 @@ function ownerLabel(c: Task) {
 	if (c.owner.endsWith(" · livrare neconfirmată")) return `${phase(c.stage)} · delivery unconfirmed`;
 	return c.owner;
 }
-const themeKey = "local.kanban.appearance";
+const themeKey = "bogdannicaa.projecthub.appearance";
 function preferredTheme() {
 	try {
 		const value = window.localStorage.getItem(themeKey);

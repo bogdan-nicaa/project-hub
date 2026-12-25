@@ -1,5 +1,5 @@
 {
-	"name": "local-kanban",
+	"name": "project-hub",
 	"version": "0.1.0",
 	"private": true,
 	"description": "Project Hub: a shared project board for people and agents in Pi Roam.",

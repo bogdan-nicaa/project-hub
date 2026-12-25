@@ -1,5 +1,5 @@
-import { kanbanPlugin } from "./plugin.ts";
-export const messages = kanbanPlugin.messages({
+import { projectHub } from "./plugin.ts";
+export const messages = projectHub.messages({
 	en: {
 		steps: "Complete the remaining checklist items before marking this phase done.",
 		pipeline: "Invalid stage. Use the workflow actions and review the report before approving.",

@@ -15,7 +15,7 @@ import {
 	whileFollowed,
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
-import { kanbanPlugin } from "./plugin.ts";
+import { projectHub } from "./plugin.ts";
 export const lanes = ["todo", "ready", "doing", "blocked", "review", "qa", "done"];
 const fields = {
 	title: str({ min: 1, max: 180 }),
@@ -85,8 +85,8 @@ export const Score = obj(sampleFields);
 export const History = arr(obj({ ...sampleFields, by: str(), at: int() }));
 export type Registry = Static<typeof History>;
 export const Language = str({ min: 1, max: 32 });
-export const BoardView = kanbanPlugin.view("board");
-export const Board = kanbanPlugin.thing("board", {
+export const BoardView = projectHub.view("board");
+export const Board = projectHub.thing("board", {
 	version: 1,
 	make: { atLeast: editor },
 	state: { cards: whileFollowed(Cards), history: History, language: Language },
