@@ -12,25 +12,23 @@ A project board for Pi Roam that you and your agents share. It keeps the plan, t
 ## Requirements
 
 - Pi Roam 1.10 or newer
-- While this repository is private: a GitHub account invited to it, and Git on the machine that runs your Pi signed in to that account
+- Git on the machine that runs your Pi
 
 ## Install
 
 In Pi Roam, open the **Plugins** page, choose **Add plugin** and enter:
 
 ```text
-https://github.com/bogdan-nicaa/roam-kanban.git
+https://github.com/bogdan-nicaa/project-hub.git
 ```
 
 Or from a terminal on that machine, if you have the `pi-roam` command:
 
 ```sh
-pi-roam plugin install https://github.com/bogdan-nicaa/roam-kanban.git
+pi-roam plugin install https://github.com/bogdan-nicaa/project-hub.git
 ```
 
 The plugin is listed as **Project Hub**. Like any Pi Roam plugin, its server code can access all the data of the Pi it runs in, so install it only if you trust the source.
-
-If the install can't reach the repository, run `git ls-remote https://github.com/bogdan-nicaa/roam-kanban.git` on that machine. An error there means Git isn't signed in to an invited account.
 
 ## Start using it
 
@@ -54,6 +52,7 @@ The outlined card is the **current focus**, or the next one up when nothing is i
 ## Good to know
 
 - **Your boards stay in your Pi.** Installing the plugin doesn't share or sync boards between people. To work on one board together, share it inside the same Pi.
+- **You can take a board with you.** Under **••• → Project setup**, export a board to a file and import it into an empty one, also in another Pi. The file is not encrypted.
 - **The interface is in English.** Cards can be in any language.
 - **Classic and Dispatcher**, under **•••**, are earlier experiments. You don't need them for everyday use.
 - This is an early version, shared for feedback.
@@ -63,8 +62,8 @@ The outlined card is the **current focus**, or the next one up when nothing is i
 Use the **Plugins** page, or:
 
 ```sh
-pi-roam plugin update git:github.com/bogdan-nicaa/roam-kanban
-pi-roam plugin remove git:github.com/bogdan-nicaa/roam-kanban
+pi-roam plugin update git:github.com/bogdan-nicaa/project-hub
+pi-roam plugin remove git:github.com/bogdan-nicaa/project-hub
 ```
 
 Removing the plugin keeps its data.

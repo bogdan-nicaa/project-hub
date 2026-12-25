@@ -38,17 +38,18 @@ it("failed delivery blocks that run without overwriting later edits or accepting
 });
 it("scopes linked SDK access and Node execution per authorized stage", () => {
 	const request = (stage: string) => pilotInput("board", { ...ticket, stage }, "worker").text;
-	assert.doesNotMatch(request("analysis"), /SDK|\.dev\/node/);
+	assert.doesNotMatch(request("analysis"), /dependencies|runtime/);
 	for (const stage of ["review", "implementation", "qa"]) {
 		const text = request(stage);
-		assert.match(text, /read-only access to the Pi Roam SDK/);
+		assert.match(text, /read-only access to installed dependencies/);
 		assert.match(text, /symlinked/);
+		assert.doesNotMatch(text, /roam-kanban|\.dev/);
 		assert.match(text, /No access to secrets/);
 		assert.match(text, /No network/);
 		assert.doesNotMatch(text, /Fără acces în afara proiectului/);
 		if (stage !== "implementation") assert.match(text, /Do not modify project files/);
-		if (stage === "review") assert.doesNotMatch(text, /\.dev\/node/);
-		else assert.match(text, /roam-kanban\/\.dev\/node/);
+		if (stage === "review") assert.doesNotMatch(text, /existing runtime/);
+		else assert.match(text, /existing runtime/);
 	}
 	assert.match(request("implementation"), /modify only the necessary sources and tests/);
 	assert.throws(() => request("unknown"));

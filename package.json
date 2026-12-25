@@ -6,7 +6,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/bogdan-nicaa/roam-kanban.git"
+		"url": "git+https://github.com/bogdan-nicaa/project-hub.git"
 	},
 	"type": "module",
 	"exports": {

@@ -7,11 +7,11 @@ export function stageAccess(stage: string) {
 	if (!["implementation", "review", "qa"].includes(stage)) throw new Error("Unknown stage");
 	const files =
 		stage === "implementation"
-			? "You may modify only the necessary sources and tests in roam-kanban/."
+			? "You may modify only the necessary sources and tests in this project's folder."
 			: "Do not modify project files.";
 	const tools =
 		stage === "review"
 			? "Read only. Do not run code or tests."
-			: "After inspecting commands you may use the existing Node runtime linked via roam-kanban/.dev/node, SDK and installed dependencies for type checking and local tests. Do not modify the SDK, runtime or dependencies.";
-	return `${files} You may read sources, tests and technical configuration in roam-kanban/. Explicit exception for existing project links: you may check their targets and have read-only access to the Pi Roam SDK (API definitions, sources and documentation) and installed node_modules dependencies, including those symlinked into the Pi runtime outside the project. Do not follow links to other destinations or access other external files. ${tools} ${restrictions}`;
+			: "After inspecting commands you may use the project's existing runtime and installed dependencies for type checking and local tests. Do not modify the runtime or dependencies.";
+	return `${files} You may read sources, tests and technical configuration in this project's folder. Explicit exception for existing project links: you may check their targets and have read-only access to installed dependencies, including those symlinked outside the project. Do not follow links to other destinations or access other external files. ${tools} ${restrictions}`;
 }

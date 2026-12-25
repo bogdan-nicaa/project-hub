@@ -2,4 +2,4 @@
 
 ### Added
 
-- First version.
+- First public version: Overview, Board and Plan, work items, agent handoff, project setup, export and import.
