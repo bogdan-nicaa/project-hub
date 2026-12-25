@@ -96,6 +96,7 @@ export const Board = kanbanPlugin.thing("board", {
 		pilot: method(obj({ id: int(), rev: int(), stage: opt(str()), language: opt(Language) }), nul()),
 		score: method(Score, nul()),
 		records: method(obj({}), History),
+		restore: method(obj({ cards: Cards, history: History, language: Language }), nul()),
 		list: method(obj({}), Cards),
 		change: method(Change, nul()),
 		direct: method(Change, nul()),
@@ -105,7 +106,7 @@ export const Board = kanbanPlugin.thing("board", {
 		orchestrate: {
 			label: messages.message("direct"),
 			for: "people",
-			gives: ["write", "direct", "score", "pilot", "setLanguage"],
+			gives: ["write", "direct", "score", "pilot", "setLanguage", "restore"],
 			atLeast: admin,
 		},
 		read: {

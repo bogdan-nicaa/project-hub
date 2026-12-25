@@ -1,6 +1,7 @@
 import { callerKeyOf, defineFacet, invalid, ShareList, Workspace } from "@earendil-works/pi-roam/v1";
 import { Gives, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { type Candidate, candidates, canLinkSelf, chatCandidates, visibleKeys } from "./assignees.ts";
+import { validCards } from "./backup.ts";
 import { catalog } from "./catalog.ts";
 import { Board, Cards, type Edit, History, Language, lanes, type Task } from "./contract.ts";
 import { dispatch } from "./delivery.ts";
@@ -22,7 +23,7 @@ const Data = kanbanPlugin.thingValue(Board, "cards", {
 	migrate: (old) => old as Task[],
 });
 function fail(
-	reason: "ineligible" | "claimed" | "duplicate" | "invalid" | "conflict" | "denied" | "transition",
+	reason: "ineligible" | "claimed" | "duplicate" | "invalid" | "conflict" | "denied" | "transition" | "occupied",
 ): never {
 	throw invalid("args", `kanban: ${reason}`, { message: messages.message(reason) });
 }
@@ -441,6 +442,18 @@ export default defineFacet((host) => {
 						rows.push({ ...e, by, at });
 						return rows;
 					}, ctx);
+				},
+				// Fills an empty board only: an import never merges with or replaces existing cards.
+				restore: async ({ cards, history, language }, ctx) => {
+					if (caller.kind !== "person") fail("denied");
+					if (!validCards(cards, lanes) || !languages.includes(language)) fail("invalid");
+					await data.update((now) => {
+						if (now.length || log.value.value.length) fail("occupied");
+						return cards;
+					}, ctx);
+					await log.update(() => history, ctx);
+					await pref.update(() => language, ctx);
+					return null;
 				},
 				list: async (_, ctx) => {
 					const watch = await access.watch(ctx);

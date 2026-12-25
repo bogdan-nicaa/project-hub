@@ -24,7 +24,8 @@ import {
 	standInValue,
 } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
-import { waitFor } from "@testing-library/dom";
+import { fireEvent, waitFor } from "@testing-library/dom";
+import { toBackup } from "../backup.ts";
 import { Board, BoardView } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { Initialize } from "../project-setup.tsx";
@@ -72,6 +73,8 @@ const reuse = "recommends reusing a visible project board";
 const multiple = "asks before choosing among multiple project boards";
 let conflict = false;
 const initTest = "requires explicit Hub creation in a new project";
+const importTest = "imports an export into an empty board and offers export afterwards";
+let restored: { cards: import("../contract.ts").Task[]; language: string } | undefined;
 const ownerTest = "links a visible assigned session independently of the card";
 const reinitTest = "offers the existing board when a project is initialized again";
 const resumeTest = "proposes resume instructions for an existing project without writing";
@@ -107,6 +110,7 @@ beforeEach(async (t) => {
 		},
 		{ id: 20, rev: 4, title: "Pilot sample", notes: "", claimedBy: "", updatedBy: "", owner: "", status: "ready" },
 	]);
+	if (t.name === importTest) count.set([]);
 	page = await pageStandIns(
 		{
 			tree: {
@@ -140,6 +144,11 @@ beforeEach(async (t) => {
 				standIn(Board, ({ self }) => ({
 					language: () => language.watch(self),
 					taskLanguage: async () => language.value,
+					restore: async (e) => {
+						restored = e;
+						count.set(e.cards);
+						return null;
+					},
 					setLanguage: async (e) => {
 						language.set(e.language);
 						return null;
@@ -633,6 +642,22 @@ it(resumeTest, async () => {
 	page.screen.getByText(/Optional · Project/);
 	assert.equal(page.screen.getAllByText("Copy resume instructions").length, 2);
 	assert.deepEqual(inspected, ["/demo"]);
+	assert.deepEqual(page.errors, []);
+});
+it(importTest, async () => {
+	page.behavior.setTicks(board, ["read", "write", "orchestrate"]);
+	await page.user.click(await page.screen.findByLabelText("More"));
+	await page.user.click(page.screen.getByText("Project setup"));
+	const box = await page.screen.findByLabelText("Or paste it");
+	fireEvent.change(box, { target: { value: "nope" } });
+	await page.screen.findByText("This is not a Project Hub export.");
+	const card = { id: 1, rev: 3, title: "Moved", notes: "", owner: "", status: "todo", claimedBy: "", updatedBy: "" };
+	const file = toBackup({ cards: [card], history: [], language: "Romanian" }, new Date(0));
+	fireEvent.change(box, { target: { value: file } });
+	await page.user.click(await page.screen.findByText("Import 1 card"));
+	await page.screen.findByText("Export to file");
+	assert.deepEqual(restored?.cards, [card]);
+	assert.equal(restored?.language, "Romanian");
 	assert.deepEqual(page.errors, []);
 });
 it(ownerTest, async () => {

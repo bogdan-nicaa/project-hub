@@ -12,6 +12,7 @@ import { toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AssigneePicker } from "./assignee-picker.tsx";
 import { candidates, chatCandidates } from "./assignees.ts";
+import { BackupView } from "./backup-view.tsx";
 import s from "./board.module.css";
 import { badge, column, columns } from "./columns.ts";
 import { Board, BoardView, type Edit, lanes, type Task } from "./contract.ts";
@@ -604,7 +605,9 @@ function Screen({ held, workspace, thing }: ThingViewProps<typeof Board, ["cards
 						/>
 					</>
 				) : view === "Project setup" ? (
-					<Setup key={thing} workspace={workspace} thing={thing} write={!!write} />
+					<Setup key={thing} workspace={workspace} thing={thing} write={!!write}>
+						<BackupView held={held} />
+					</Setup>
 				) : !classic && view !== "Board" ? (
 					<>
 						<ErrorLine text={a.error} />

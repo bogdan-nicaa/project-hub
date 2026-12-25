@@ -19,6 +19,7 @@ export const messages = kanbanPlugin.messages({
 		tickWrite: "Manage cards",
 		conflict: "This card changed. Reopen it to see the current version.",
 		duplicate: "This role already has an evaluation for this card revision.",
+		occupied: "This board already has cards. Import into an empty board.",
 		invalid: "Check the title, assignee and status.",
 	},
 });

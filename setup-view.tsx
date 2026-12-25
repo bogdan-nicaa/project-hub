@@ -1,5 +1,5 @@
 import { type ThingViewProps, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import s from "./board.module.css";
 import { Board } from "./contract.ts";
 import { Discover } from "./project-setup.tsx";
@@ -34,7 +34,7 @@ function Placement({ workspace, thing }: Location) {
 		</div>
 	);
 }
-export function Setup({ workspace, thing, write }: Location & { write: boolean }) {
+export function Setup({ workspace, thing, write, children }: Location & { write: boolean; children?: ReactNode }) {
 	const [raw, set] = useState("");
 	const [empty, confirm] = useState(false);
 	let report: ReturnType<typeof preview> | undefined;
@@ -47,7 +47,8 @@ export function Setup({ workspace, thing, write }: Location & { write: boolean }
 		<section className={s.panel}>
 			<h2>Project setup · Preview</h2>
 			<Placement workspace={workspace} thing={thing} />
-			<p>Board access: {write ? "Read and write" : "Read only"}. No changes will be applied.</p>
+			<p>Board access: {write ? "Read and write" : "Read only"}. Project setup changes nothing.</p>
+			{children}
 			<details>
 				<summary>Advanced · Manual discovery report</summary>
 				<p>

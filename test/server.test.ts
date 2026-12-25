@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, ShareList, until } from "@earendil-works/pi-roam/v1";
 import { ids, type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { canLinkSelf, chatCandidates, visibleKeys } from "../assignees.ts";
+import { fromBackup, toBackup } from "../backup.ts";
 import { Board } from "../contract.ts";
 import { brief } from "../hub.ts";
 import { kanbanPlugin } from "../plugin.ts";
@@ -487,4 +488,58 @@ it("shows visible project sessions and the caller as assignees without widening 
 	assert.deepEqual([...seen], ["agent:roster", "agent:child", "agent:me"]);
 	assert.equal(seen.has("agent:hidden"), false);
 	assert.equal(visibleKeys([], [], "person:revoked").size, 0);
+});
+
+it("moves a whole board through an export, into an empty board only, by its admin", async () => {
+	const from = await k.thingIn(k.pi);
+	const to = await k.thingIn(k.pi);
+	const admin = await k.person("Admin");
+	const writer = await k.person("Writer");
+	for (const board of [from, to]) {
+		await k.role(k.pi, board, { kind: "person", person: admin.person }, "admin");
+		await k.role(k.pi, board, { kind: "person", person: writer.person }, "participant");
+	}
+	await k.holding(admin, k.pi, from, async (a, x) =>
+		k.holding(admin, k.pi, to, async (b, y) =>
+			k.holding(writer, k.pi, to, async (w) => {
+				await a.setLanguage!({ language: "Romanian" }, x);
+				await a.direct!(
+					{ op: "phase", title: "Întâi", notes: "- [x] Pas\n- [ ] Altul", status: "doing", decision: "Da" },
+					x,
+				);
+				await a.direct!({ op: "phase", title: "Second", assignee: `person:${admin.person}`, validation: "3/3" }, x);
+				const cards = await a.list!({}, x);
+				assert.equal(cards.length, 2);
+				const file = toBackup({ cards, history: await a.records!({}, x), language: "Romanian" }, new Date());
+				const read = fromBackup(file);
+				assert.equal(w.restore, undefined);
+				await assert.rejects(a.restore!(read, x), /already has cards|occupied/);
+				await assert.rejects(b.restore!({ ...read, language: "Nope" }, y));
+				await assert.rejects(b.restore!({ ...read, cards: [read.cards[0], read.cards[0]] }, y));
+				await assert.rejects(b.restore!({ ...read, cards: [{ ...read.cards[0], id: 7 }] }, y));
+				await assert.rejects(b.restore!({ ...read, cards: [{ ...read.cards[0], assignee: "<x>" }] }, y));
+				assert.deepEqual(await b.list!({}, y), []);
+				await b.restore!(read, y);
+				assert.deepEqual(await b.list!({}, y), cards);
+				assert.equal(await b.taskLanguage!({}, y), "Romanian");
+				await b.direct!({ op: "phase", title: "Third" }, y);
+				assert.equal((await b.list!({}, y)).at(-1)?.id, 3);
+				assert.equal((await a.list!({}, x)).length, 2);
+			}),
+		),
+	);
+});
+it("exports no hidden identity and refuses files that are not a board export", () => {
+	const card = { id: 1, rev: 1, title: "A", notes: "", owner: "", status: "todo", claimedBy: "", updatedBy: "" };
+	const file = toBackup(
+		{
+			cards: [{ ...card, assignee: "unavailable", linkedSession: "agent:s1" }],
+			history: [],
+			language: "Follow chat",
+		},
+		new Date(0),
+	);
+	assert.deepEqual(fromBackup(file).cards, [{ ...card, linkedSession: "agent:s1" }]);
+	for (const bad of ["", "null", "[]", "{}", file.replace('"version": 1', '"version": 2')])
+		assert.throws(() => fromBackup(bad));
 });
