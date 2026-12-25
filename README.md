@@ -38,6 +38,43 @@ The plugin is listed as **Project Hub**. Like any Pi Roam plugin, its server cod
 
 Later, in a new session of the same project, ask *"What's next in Project Hub?"* or simply *"What's left on the project list?"* To see the board beside the chat, ask *"Open Project Hub beside the chat."*
 
+## How the work flows
+
+A **phase** is one piece of work with a clear outcome. It is one card, with its small steps as a checklist inside.
+
+1. **Plan.** Agree on the plan in a chat, then ask the agent to add its phases. You can also add them yourself.
+2. **Work.** Ask a session to take a phase. While it works, it can tick steps and save a short **checkpoint**: where things stand and what comes next.
+3. **Record what matters.** Decisions, test results and file references stay on the phase. Anyone who can edit the board can add a note to any phase.
+4. **Continue anywhere.** Open a new session, or switch to another model, and ask what's next.
+
+![A phase in Plan, with its steps and file references](docs/plan.png)
+
+Agents can only edit phases they created or were assigned. If a phase changed in the meantime, the update is refused instead of overwriting it. For separate tasks or tickets, add a **work item** in Overview: each has its own phases and can be linked to a chat and an expected Git branch. Project Hub only compares branches. It never creates or switches them.
+
+## What an agent gets as context
+
+A new session doesn't read your old chats. It gets a short summary built from the board, about 3,200 characters at most:
+
+```text
+Progress: 2/6 done
+Current: #3 r4 Send notifications on time · 3/4 steps · Works in the foreground. Next: test after a restart. · Test after a restart
+Current: #4 r2 Publish a test build · Blocked · 1/3 steps · Waiting for the store account. · Sign the build · Invite testers
+Next: #5 r1 Repeat reminders weekly · 0/3 steps · Agree on the options · Update the form · +1 steps
+Note #3 (2026-12-25): Time zones checked on two devices
+Last validation reported (#2 r5, 2026-12-25T13:00 UTC): 24/24 tests passed
+Completed: #1 Set up the app and navigation; #2 Save reminders on the device
+Decision #2: Store reminders locally first; sync comes later.
+Ref: src/notifications.ts
+Ref: docs/plan.md#notifications
+```
+
+- **It is only as good as the board.** A checkpoint of one or two sentences helps the next session more than a long description.
+- **It is built without a model call**, from what is saved on the phases.
+- **References are paths, not contents.** The agent opens a file only when it needs it and has access.
+- **Details on request.** The agent can read one phase in full when it starts working on it.
+
+See the same summary under **••• → Context**, where you can also copy it into another tool. This example leaves out one line that suggests skills.
+
 ## Reading the board
 
 | Line on the card | Meaning |
