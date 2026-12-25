@@ -321,19 +321,27 @@
 	font-size: 13px;
 	font-variant-numeric: tabular-nums;
 }
+/* The select fills the whole pill, so its ring and menu match it; the icon only sits on top. */
 .root .theme {
-	display: flex;
-	align-items: center;
-	gap: 2px;
+	position: relative;
+	display: block;
 	color: var(--hub-dim);
-	background: var(--hub-fill);
-	padding-left: 10px;
-	border-radius: 999px;
 	font-size: 12px;
 }
+.theme svg {
+	position: absolute;
+	top: 50%;
+	left: 10px;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
 .root .theme select {
-	background-color: transparent;
-	padding: 6px 28px 6px 4px;
+	display: block;
+	padding: 6px 28px 6px 31px;
+	border-radius: 999px;
+}
+.root .theme select:hover {
+	background-color: var(--hub-fill-strong);
 }
 .root .theme option {
 	background: var(--hub-surface);
